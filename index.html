@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Checklist Operation Manager - Poke</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #020617;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.1);
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1f2937 0, #020617 45%, #000 100%);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: linear-gradient(145deg, rgba(15,23,42,0.98), rgba(2,6,23,0.98));
+      border-radius: 24px;
+      padding: 20px 18px 24px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.65);
+      border: 1px solid rgba(148,163,184,0.18);
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 span.logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 0, #22c55e, #a3e635);
+      color: #022c22;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 0 20px rgba(34,197,94,0.8);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      background: rgba(15,23,42,0.95);
+      border-radius: 12px;
+      border: 1px solid rgba(31,41,55,0.9);
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #6b7280;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: rgba(34,197,94,0.9);
+      box-shadow: 0 0 0 1px rgba(34,197,94,0.6);
+      background: #020617;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid rgba(55,65,81,0.9);
+      background: rgba(15,23,42,0.95);
+      color: var(--text);
+      padding: 7px 16px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s, border 0.15s;
+      font-weight: 500;
+    }
+
+    button.primary {
+      border-color: rgba(34,197,94,0.9);
+      background: radial-gradient(circle at top left, rgba(34,197,94,0.2), rgba(22,163,74,0.1));
+    }
+
+    button.ghost {
+      background: transparent;
+    }
+
+    button span.icon {
+      font-size: 1.05rem;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(15,23,42,0.6);
+      background: rgba(15,23,42,1);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .toolbar .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    @media (max-width: 640px) {
+      .toolbar .hint {
+        width: 100%;
+        margin-left: 0;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(15,23,42,0.98);
+      border: 1px solid rgba(34,197,94,0.8);
+      color: var(--text);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.7);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+      z-index: 40;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .toast.error {
+      border-color: rgba(248,113,113,0.9);
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: min(62vh, 640px);
+      overflow: auto;
+      padding-right: 4px;
+      margin-bottom: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(55,65,81,0.9) transparent;
+    }
+
+    main::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    main::-webkit-scrollbar-thumb {
+      background: rgba(55,65,81,0.9);
+      border-radius: 999px;
+    }
+
+    .fase {
+      background: radial-gradient(circle at top left, rgba(34,197,94,0.09), rgba(15,23,42,0.9));
+      border-radius: 18px;
+      padding: 12px 12px 10px;
+      border: 1px solid rgba(31,41,55,0.9);
+    }
+
+    .fase-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .fase-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fase-chip {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.4);
+      color: var(--muted);
+    }
+
+    .items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(170px, 1.3fr);
+      gap: 8px 12px;
+      padding: 8px 9px;
+      border-radius: 14px;
+      background: radial-gradient(circle at top left, rgba(15,23,42,0.95), rgba(15,23,42,0.8));
+      border: 1px solid rgba(31,41,55,0.9);
+    }
+
+    .item-header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .item-title {
+      font-size: 0.87rem;
+      font-weight: 500;
+    }
+
+    .item-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .badge-area {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.95);
+      border: 1px solid rgba(55,65,81,0.9);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(34,197,94,0.8);
+    }
+
+    .item-controls {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .inline-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .inline-field label {
+      font-size: 0.72rem;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 48px;
+      max-height: 90px;
+      font-size: 0.83rem;
+    }
+
+    @media (max-width: 780px) {
+      .item {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px dashed rgba(55,65,81,0.8);
+      padding-top: 6px;
+    }
+
+    footer span {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>
+        <span class="logo">PK</span>
+        Checklist Operation Manager
+      </h1>
+      <p>Catena di poke – controllo giornaliero per punto vendita</p>
+    </header>
+
+    <section class="meta">
+      <div class="field">
+        <label for="store">Punto vendita</label>
+        <input id="store" type="text" placeholder="Es. Poke Milano Duomo">
+      </div>
+      <div class="field">
+        <label for="date">Data</label>
+        <input id="date" type="date">
+      </div>
+      <div class="field">
+        <label for="manager">Responsabile turno</label>
+        <input id="manager" type="text" placeholder="Nome e cognome">
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <button id="loadBtn">
+        <span class="icon">📂</span>
+        Carica da memoria
+      </button>
+      <button id="saveBtn" class="primary">
+        <span class="icon">💾</span>
+        Salva checklist
+      </button>
+      <button id="resetBtn" class="ghost">
+        <span class="icon">🧹</span>
+        Svuota campi
+      </button>
+      <span class="hint">I dati vengono salvati nel browser (localStorage) per store + data.</span>
+    </section>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+
+    <main id="checklist"></main>
+
+    <footer>
+      <span>Consigliato: 1 checklist per ogni punto vendita al giorno.</span>
+      <span>Puoi duplicare/estendere voci direttamente nel codice.</span>
+    </footer>
+  </div>
+
+  <script>
+    // Dati checklist (puoi aggiungere / modificare voci qui)
+    const checklistItems = [
+      // Prima dell'apertura
+      {
+        id: "APR-1",
+        fase: "Prima dell'apertura",
+        area: "Struttura & sala",
+        controllo: "Esterni e sala puliti (insegna, vetrine, tavoli, sedie, pavimenti, bagni clienti)."
+      },
+      {
+        id: "APR-2",
+        fase: "Prima dell'apertura",
+        area: "Banco & linea",
+        controllo: "Banco espositivo pulito, ingredienti in ordine e linea completa per l'apertura."
+      },
+      {
+        id: "APR-3",
+        fase: "Prima dell'apertura",
+        area: "Frigo/temperature",
+        controllo: "Temperature di frigo, freezer e banchi verificate e registrate nei range HACCP."
+      },
+      {
+        id: "APR-4",
+        fase: "Prima dell'apertura",
+        area: "Ingredienti",
+        controllo: "Pesce, verdure, topping e salse: freschi, etichettati, FIFO applicato."
+      },
+      {
+        id: "APR-5",
+        fase: "Prima dell'apertura",
+        area: "Allergeni",
+        controllo: "Etichette allergeni visibili e aggiornate su banco e menu."
+      },
+      {
+        id: "APR-6",
+        fase: "Prima dell'apertura",
+        area: "Riso",
+        controllo: "Riso pronto o in preparazione secondo procedura (tempi e modalità di conservazione)."
+      },
+      {
+        id: "APR-7",
+        fase: "Prima dell'apertura",
+        area: "Personale",
+        controllo: "Turno coperto, presenze verificate, staff in divisa e in ordine."
+      },
+      {
+        id: "APR-8",
+        fase: "Prima dell'apertura",
+        area: "Briefing",
+        controllo: "Briefing inizio turno: obiettivi del giorno, promo attive, criticità (stock, reclami, ecc.)."
+      },
+      {
+        id: "APR-9",
+        fase: "Prima dell'apertura",
+        area: "Cassa & sistemi",
+        controllo: "Cassa con fondo, POS funzionanti, piattaforme delivery online, listini aggiornati."
+      },
+
+      // Durante il servizio
+      {
+        id: "SRV-1",
+        fase: "Durante il servizio",
+        area: "Qualità prodotto",
+        controllo: "Porzioni coerenti con gli standard (né troppo né troppo poco)."
+      },
+      {
+        id: "SRV-2",
+        fase: "Durante il servizio",
+        area: "Ricette",
+        controllo: "Composizione poke conforme alle ricette definite dal brand (no varianti non autorizzate)."
+      },
+      {
+        id: "SRV-3",
+        fase: "Durante il servizio",
+        area: "Presentazione",
+        controllo: "Presentazione poke curata e uniforme tra gli operatori."
+      },
+      {
+        id: "SRV-4",
+        fase: "Durante il servizio",
+        area: "Tempi sala",
+        controllo: "Tempi di attesa in cassa e per il ritiro poke accettabili."
+      },
+      {
+        id: "SRV-5",
+        fase: "Durante il servizio",
+        area: "Tempi delivery",
+        controllo: "Ordini delivery evasi nei tempi target della catena/piattaforme."
+      },
+      {
+        id: "SRV-6",
+        fase: "Durante il servizio",
+        area: "Servizio",
+        controllo: "Staff cortese, saluto e ringraziamento standard verso i clienti."
+      },
+      {
+        id: "SRV-7",
+        fase: "Durante il servizio",
+        area: "Igiene personale",
+        controllo: "Lavaggio mani, uso guanti/cappellino e utensili separati rispettati."
+      },
+      {
+        id: "SRV-8",
+        fase: "Durante il servizio",
+        area: "Pulizia continua",
+        controllo: "Banco, superfici e attrezzature mantenuti puliti durante il servizio."
+      },
+      {
+        id: "SRV-9",
+        fase: "Durante il servizio",
+        area: "Rifiuti",
+        controllo: "Gestione corretta dei rifiuti (contenitori chiusi, no cestini traboccanti)."
+      },
+      {
+        id: "SRV-10",
+        fase: "Durante il servizio",
+        area: "Feedback cliente",
+        controllo: "Raccolti feedback a caldo da alcuni clienti (domanda diretta sul poke/servizio)."
+      },
+
+      // Fine giornata
+      {
+        id: "END-1",
+        fase: "Fine giornata",
+        area: "Banco & ingredienti",
+        controllo: "Banco svuotato: prodotti scartati o riposti in frigo secondo procedura e scadenze."
+      },
+      {
+        id: "END-2",
+        fase: "Fine giornata",
+        area: "Temperature",
+        controllo: "Temperature frigo/freezer e banchi registrate a fine giornata."
+      },
+      {
+        id: "END-3",
+        fase: "Fine giornata",
+        area: "Pulizia linea",
+        controllo: "Pulizia profonda linea di produzione, attrezzature e pavimenti."
+      },
+      {
+        id: "END-4",
+        fase: "Fine giornata",
+        area: "Sala & bagni",
+        controllo: "Sala e bagni puliti e pronti per l'apertura del giorno dopo."
+      },
+      {
+        id: "END-5",
+        fase: "Fine giornata",
+        area: "Cassa",
+        controllo: "Chiusura cassa eseguita, contanti contati e allineati al sistema."
+      },
+      {
+        id: "END-6",
+        fase: "Fine giornata",
+        area: "Report vendite",
+        controllo: "Report vendite giornaliere estratto e archiviato/inviato secondo procedura."
+      },
+      {
+        id: "END-7",
+        fase: "Fine giornata",
+        area: "Delivery incassi",
+        controllo: "Controllo incassi delivery vs rendicontazione piattaforme."
+      },
+      {
+        id: "END-8",
+        fase: "Fine giornata",
+        area: "Sprechi",
+        controllo: "Prodotti scartati registrati (quantità e motivo: scadenza, errore produzione, ecc.)."
+      },
+      {
+        id: "END-9",
+        fase: "Fine giornata",
+        area: "Stock",
+        controllo: "Verifica stock critici (pesce, riso, salse base, packaging) e pianificazione ordini."
+      },
+      {
+        id: "END-10",
+        fase: "Fine giornata",
+        area: "Manutenzione & sicurezza",
+        controllo: "Eventuali guasti segnalati, gas/acqua chiusi dove previsto, allarme/serrande attivati."
+      },
+
+      // Controllo Operation Manager (a livello catena)
+      {
+        id: "OPS-1",
+        fase: "Controllo Operation Manager",
+        area: "KPI vendite",
+        controllo: "Raccolta vendite di tutti i punti e confronto con obiettivi del giorno."
+      },
+      {
+        id: "OPS-2",
+        fase: "Controllo Operation Manager",
+        area: "Storico",
+        controllo: "Confronto con stesso giorno della settimana precedente/anno precedente (se disponibile)."
+      },
+      {
+        id: "OPS-3",
+        fase: "Controllo Operation Manager",
+        area: "Food cost & sprechi",
+        controllo: "Monitoraggio food cost stimato e scarti dichiarati dai punti vendita."
+      },
+      {
+        id: "OPS-4",
+        fase: "Controllo Operation Manager",
+        area: "Prodotti",
+        controllo: "Analisi prodotti più venduti e meno venduti per eventuali azioni (menu, promo, formazione)."
+      },
+      {
+        id: "OPS-5",
+        fase: "Controllo Operation Manager",
+        area: "Personale",
+        controllo: "Verifica presenze, assenze e straordinari; aggiustamento turni se necessario."
+      },
+      {
+        id: "OPS-6",
+        fase: "Controllo Operation Manager",
+        area: "Standard & brand",
+        controllo: "Verifica (anche tramite foto/video) di esposizione ingredienti, presentazione piatti e pulizia."
+      },
+      {
+        id: "OPS-7",
+        fase: "Controllo Operation Manager",
+        area: "Promo",
+        controllo: "Controllo applicazione corretta di promo e materiali marketing in tutti i punti."
+      },
+      {
+        id: "OPS-8",
+        fase: "Controllo Operation Manager",
+        area: "Reputazione online",
+        controllo: "Lettura nuove recensioni, monitoraggio media valutazioni e gestione reclami (mail/social)."
+      }
+    ];
+
+    function groupByPhase(items) {
+      return items.reduce((acc, item) => {
+        if (!acc[item.fase]) acc[item.fase] = [];
+        acc[item.fase].push(item);
+        return acc;
+      }, {});
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById("checklist");
+      container.innerHTML = "";
+      const grouped = groupByPhase(checklistItems);
+
+      Object.keys(grouped).forEach(fase => {
+        const section = document.createElement("section");
+        section.className = "fase";
+
+        const header = document.createElement("div");
+        header.className = "fase-header";
+
+        const title = document.createElement("div");
+        title.className = "fase-title";
+        const phaseIcon = document.createElement("span");
+        phaseIcon.textContent =
+          fase === "Prima dell'apertura" ? "🌅" :
+          fase === "Durante il servizio" ? "⚙️" :
+          fase === "Fine giornata" ? "🌙" :
+          "📊";
+        const phaseText = document.createElement("span");
+        phaseText.textContent = fase;
+        title.appendChild(phaseIcon);
+        title.appendChild(phaseText);
+
+        const chip = document.createElement("span");
+        chip.className = "fase-chip";
+        chip.textContent = `${grouped[fase].length} controlli`;
+
+        header.appendChild(title);
+        header.appendChild(chip);
+
+        const itemsWrapper = document.createElement("div");
+        itemsWrapper.className = "items";
+
+        grouped[fase].forEach(item => {
+          const itemDiv = document.createElement("div");
+          itemDiv.className = "item";
+
+          const headerDiv = document.createElement("div");
+          headerDiv.className = "item-header";
+
+          const titleDiv = document.createElement("div");
+          titleDiv.className = "item-title";
+          titleDiv.textContent = item.controllo;
+
+          const metaDiv = document.createElement("div");
+          metaDiv.className = "item-meta";
+
+          const badge = document.createElement("span");
+          badge.className = "badge-area";
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          const areaText = document.createElement("span");
+          areaText.textContent = item.area;
+          badge.appendChild(dot);
+          badge.appendChild(areaText);
+
+          metaDiv.appendChild(badge);
+
+          headerDiv.appendChild(titleDiv);
+          headerDiv.appendChild(metaDiv);
+
+          const controlsDiv = document.createElement("div");
+          controlsDiv.className = "item-controls";
+
+          const esitoField = document.createElement("div");
+          esitoField.className = "inline-field";
+          const esitoLabel = document.createElement("label");
+          esitoLabel.textContent = "Esito";
+          const select = document.createElement("select");
+          select.id = `esito-${item.id}`;
+          ["", "OK", "KO", "N/A"].forEach(val => {
+            const opt = document.createElement("option");
+            opt.value = val;
+            opt.textContent = val === "" ? "— Seleziona —" : val;
+            select.appendChild(opt);
+          });
+          esitoField.appendChild(esitoLabel);
+          esitoField.appendChild(select);
+
+          const noteField = document.createElement("div");
+          noteField.className = "inline-field";
+          const noteLabel = document.createElement("label");
+          noteLabel.textContent = "Note / azioni correttive";
+          const textarea = document.createElement("textarea");
+          textarea.id = `note-${item.id}`;
+          textarea.placeholder = "Es. frigo linea 2 vicino al limite, programmata verifica tecnica.";
+          noteField.appendChild(noteLabel);
+          noteField.appendChild(textarea);
+
+          controlsDiv.appendChild(esitoField);
+          controlsDiv.appendChild(noteField);
+
+          itemDiv.appendChild(headerDiv);
+          itemDiv.appendChild(controlsDiv);
+
+          itemsWrapper.appendChild(itemDiv);
+        });
+
+        section.appendChild(header);
+        section.appendChild(itemsWrapper);
+        container.appendChild(section);
+      });
+    }
+
+    function showToast(message, type = "info") {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.remove("error");
+      if (type === "error") toast.classList.add("error");
+      toast.classList.add("visible");
+      setTimeout(() => {
+        toast.classList.remove("visible");
+      }, 2500);
+    }
+
+    function getStorageKey() {
+      const store = document.getElementById("store").value.trim() || "STORE";
+      const date = document.getElementById("date").value || new Date().toISOString().slice(0, 10);
+      const safeStore = store.replace(/\s+/g, "_").toUpperCase();
+      return `poke_checklist_${safeStore}_${date}`;
+    }
+
+    function saveChecklist() {
+      const store = document.getElementById("store").value.trim();
+      const date = document.getElementById("date").value;
+      const manager = document.getElementById("manager").value.trim();
+
+      if (!store) {
+        showToast("Inserisci il nome del punto vendita prima di salvare.", "error");
+        return;
+      }
+
+      if (!date) {
+        showToast("Seleziona una data prima di salvare.", "error");
+        return;
+      }
+
+      const data = {
+        store,
+        date,
+        manager,
+        updatedAt: new Date().toISOString(),
+        items: {}
+      };
+
+      checklistItems.forEach(item => {
+        const esito = document.getElementById(`esito-${item.id}`)?.value || "";
+        const note = document.getElementById(`note-${item.id}`)?.value || "";
+        data.items[item.id] = { esito, note };
+      });
+
+      const key = getStorageKey();
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+        showToast("Checklist salvata per questo punto vendita e data.");
+      } catch (e) {
+        console.error(e);
+        showToast("Errore nel salvataggio (controlla spazio del browser).", "error");
+      }
+    }
+
+    function loadChecklist() {
+      const key = getStorageKey();
+      const raw = localStorage.getItem(key);
+      if (!raw) {
+        // pulisco i campi se non c'è nulla salvato per quella combinazione
+        checklistItems.forEach(item => {
+          const esitoEl = document.getElementById(`esito-${item.id}`);
+          const noteEl = document.getElementById(`note-${item.id}`);
+          if (esitoEl) esitoEl.value = "";
+          if (noteEl) noteEl.value = "";
+        });
+        return;
+      }
+
+      try {
+        const data = JSON.parse(raw);
+        if (data.manager) {
+          document.getElementById("manager").value = data.manager;
+        }
+        if (data.items) {
+          checklistItems.forEach(item => {
+            const info = data.items[item.id] || {};
+            const esitoEl = document.getElementById(`esito-${item.id}`);
+            const noteEl = document.getElementById(`note-${item.id}`);
+            if (esitoEl && typeof info.esito === "string") esitoEl.value = info.esito;
+            if (noteEl && typeof info.note === "string") noteEl.value = info.note;
+          });
+        }
+        showToast("Checklist caricata dalla memoria per questo punto vendita e data.");
+      } catch (e) {
+        console.error(e);
+        showToast("Errore nel caricamento dei dati salvati.", "error");
+      }
+    }
+
+    function resetChecklist() {
+      checklistItems.forEach(item => {
+        const esitoEl = document.getElementById(`esito-${item.id}`);
+        const noteEl = document.getElementById(`note-${item.id}`);
+        if (esitoEl) esitoEl.value = "";
+        if (noteEl) noteEl.value = "";
+      });
+      showToast("Campi della checklist svuotati (i dati salvati restano in memoria).");
+    }
+
+    function init() {
+      // Data di default = oggi
+      const dateInput = document.getElementById("date");
+      if (!dateInput.value) {
+        dateInput.value = new Date().toISOString().slice(0, 10);
+      }
+
+      renderChecklist();
+
+      document.getElementById("saveBtn").addEventListener("click", saveChecklist);
+      document.getElementById("loadBtn").addEventListener("click", loadChecklist);
+      document.getElementById("resetBtn").addEventListener("click", resetChecklist);
+
+      // Ricarica automaticamente quando cambiano store o data
+      document.getElementById("store").addEventListener("change", loadChecklist);
+      document.getElementById("date").addEventListener("change", loadChecklist);
+
+      // Primo tentativo di caricamento
+      loadChecklist();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
